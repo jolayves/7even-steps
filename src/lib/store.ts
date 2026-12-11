@@ -35,6 +35,8 @@ export type Invoice = {
   id: string; label: string; amount: number; date: string; status: "paid" | "due";
   /** Set when billed through Stripe: the invoice id, its hosted pay page and the service month it covers. */
   stripe?: string; url?: string; period?: string; paidAt?: string;
+  /** Last time a card charge failed (cleared once paid) and last time the team sent a reminder. */
+  failedAt?: string; remindedAt?: string;
 };
 
 export type ActivityKind = "mailed" | "result" | "score" | "message" | "doc" | "payment" | "stage" | "item" | "agency" | "auto";
@@ -52,6 +54,8 @@ export type Client = {
   stage: Stage;
   joined: string;
   plan: string;
+  /** Monthly fee in dollars, billed after each month's work. Falls back to the price in `plan`. */
+  fee?: number;
   goal: string;
   scores: Record<BureauKey, number>;
   history: { label: string; EQ: number; EX: number; TU: number }[];
@@ -570,6 +574,23 @@ export function toggleInvoice(clientId: string, invId: string) {
         }
       }
       return next;
+    }),
+  }));
+}
+
+/** Posts a friendly payment reminder to the client's portal messages (and logs it). */
+export function remindInvoice(clientId: string, invId: string) {
+  setState((st) => ({
+    ...st,
+    clients: st.clients.map((c) => {
+      if (c.id !== clientId) return c;
+      const inv = c.invoices.find((i) => i.id === invId);
+      if (!inv || inv.status === "paid") return c;
+      const now = new Date().toISOString();
+      const how = inv.url ? " You can pay securely from the Billing section of your portal." : " Reply here if you'd like to pay by Zelle or another way.";
+      let next: Client = { ...c, invoices: c.invoices.map((i) => (i.id === invId ? { ...i, remindedAt: now } : i)) };
+      next = teamMsg(next, `Hi ${first(c.name)}, a quick reminder that ${inv.label} (${money(inv.amount)}) is still open.${how} Thank you!`);
+      return log(next, "payment", `Payment reminder sent for ${inv.label}`);
     }),
   }));
 }

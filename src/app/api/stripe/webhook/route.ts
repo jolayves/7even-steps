@@ -28,7 +28,7 @@ export async function POST(req: Request) {
       const label = c.invoices.find((i) => i.stripe === inv.id)?.label ?? "Your invoice";
       await saveClient({
         ...c,
-        invoices: c.invoices.map((i) => (i.stripe === inv.id ? { ...i, status: paid ? "paid" : "due", paidAt: paid ? now : i.paidAt } : i)),
+        invoices: c.invoices.map((i) => (i.stripe === inv.id ? { ...i, status: paid ? "paid" : "due", paidAt: paid ? now : i.paidAt, failedAt: paid ? undefined : now } : i)),
         activity: [{ id: shortId(), at: now, kind: "payment", text: paid ? `${label} paid · $${(inv.amount_paid / 100).toFixed(0)} (Stripe)` : `${label}: card payment failed` }, ...c.activity],
         messages: thank ? [...c.messages, { id: shortId(), from: "team", body: `Thank you, ${c.name.split(" ")[0]}, your payment for ${label.replace("Credit repair services · ", "")} is received. 🙏`, at: now }] : c.messages,
       });

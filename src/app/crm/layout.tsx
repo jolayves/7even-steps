@@ -18,6 +18,7 @@ const NAV = [
   { href: "/crm", label: "Dashboard", tour: "nav-dashboard", icon: "M3 12l9-8 9 8M5 10v10h14V10" },
   { href: "/crm/disputes", label: "Dispute Tracker", tour: "nav-disputes", icon: "M12 7v5l3 2M12 21a9 9 0 100-18 9 9 0 000 18" },
   { href: "/crm/clients", label: "Clients", tour: "nav-clients", icon: "M16 20v-2a4 4 0 00-8 0v2M12 11a3 3 0 100-6 3 3 0 000 6M20 20v-1.5a3 3 0 00-2.2-2.9M4 20v-1.5a3 3 0 012.2-2.9" },
+  { href: "/crm/billing", label: "Get Paid", tour: "nav-billing", icon: "M12 2v20M17 6H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" },
   { href: "/crm/leads", label: "Leads", tour: "nav-leads", icon: "M4 6h16M4 12h10M4 18h6" },
   { href: "/crm/letters", label: "Letters", tour: "nav-letters", icon: "M4 5h16v14H4zM4 6l8 7 8-7" },
   { href: "/crm/mail", label: "Certified Mail", tour: "nav-mail", icon: "M3 8l9 6 9-6M3 8v10h18V8M3 8l9-5 9 5" },
