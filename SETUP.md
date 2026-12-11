@@ -17,15 +17,22 @@ About 30 minutes. You need a Supabase account and a Stripe account (both free to
      uses a different one.
 3. **Authentication → URL Configuration**
    - Site URL: `https://7evensteps.vercel.app` (or your own domain)
-   - Redirect URLs: add `https://7evensteps.vercel.app/**`
-4. **Authentication → Emails → Magic Link** template. Replace the link with:
-   ```
-   <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next={{ .RedirectTo }}">Sign in to 7even Steps</a>
-   ```
-   Do the same in the **Confirm signup** template (a first-time client gets that one).
-5. **Authentication → Emails → SMTP Settings**: turn on custom SMTP (Resend, Postmark or Google
+   - Redirect URLs: add `https://7evensteps.vercel.app/**` and `https://7evensteps-crm.vercel.app/**`
+4. **Authentication → Emails → SMTP Settings**: turn on custom SMTP (Resend, Postmark or Google
    Workspace). Supabase's built-in sender only allows a few emails an hour, which isn't enough for
-   real clients.
+   real clients, and Supabase won't use the branded templates until custom SMTP is on.
+5. Branded sign-in emails. Their links land on `/auth/confirm`, so clients never see a raw token
+   in the address bar. Either:
+   - **From the command line** (templates live in `supabase/templates/` and are wired up in
+     `supabase/config.toml`): `supabase link --project-ref <your project ref>`, then
+     `supabase config push`. Check the diff it shows before you confirm; it pushes the whole
+     `[auth]` section, including the site URL and redirect URLs.
+   - **Or by hand**: **Authentication → Emails → Magic Link** template, paste
+     `supabase/templates/magic_link.html`; **Confirm signup** template, paste
+     `supabase/templates/confirmation.html` (a first-time client gets that one).
+
+   Until this is done, sign-in still works: the default email's link is caught by the site and
+   finished on the server.
 6. **Project Settings → API**: copy the Project URL, the `anon` key and the `service_role` key.
 
 ## 2. Stripe (billing)
