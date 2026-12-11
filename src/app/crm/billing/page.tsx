@@ -76,7 +76,7 @@ export default function BillingPage() {
 
   return (
     <>
-      <PageHead eyebrow={stripeOn ? "Stripe connected" : live ? "Stripe not connected yet" : "Demo"} title="Get paid" />
+      <PageHead eyebrow={stripeOn ? "Stripe connected" : live ? "Stripe not connected yet" : "Demo"} title="Get Paid" />
 
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Collected this month" value={money(sum.collectedThisMonth)} sub={`${money(sum.collectedLastMonth)} last month`} tone="sage" />

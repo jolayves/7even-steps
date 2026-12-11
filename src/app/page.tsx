@@ -67,7 +67,7 @@ export default function Home() {
           <div className="flex items-center gap-2 text-[14px]">
             <details className="group relative">
               <summary className="flex cursor-pointer list-none items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-[color:var(--color-ink-soft)] transition hover:text-[color:var(--color-ink)] sm:px-4 [&::-webkit-details-marker]:hidden">
-                Log in
+                Log In
                 <svg width="10" height="10" viewBox="0 0 10 10" className="transition group-open:rotate-180" aria-hidden><path d="M2 3.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
               </summary>
               <div className="absolute right-0 top-[calc(100%+10px)] z-40 grid w-[290px] max-sm:fixed max-sm:inset-x-3 max-sm:top-[78px] max-sm:w-auto gap-1 rounded-[22px] border border-white/70 bg-white/95 p-2 shadow-fluid-strong backdrop-blur-xl">

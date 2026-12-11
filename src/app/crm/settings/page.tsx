@@ -61,7 +61,7 @@ export default function SettingsPage() {
 
   return (
     <>
-      <PageHead eyebrow="Your practice, protected" title={<>Settings &amp; <span className="display-italic">security</span></>} />
+      <PageHead eyebrow="Your practice, protected" title={<>Settings &amp; <span className="display-italic">Security</span></>} />
 
       <div className="relative mb-6 overflow-hidden rounded-[28px] bg-[color:var(--color-ink)] p-7 text-white shadow-fluid-strong sm:p-9">
         <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[color:var(--color-terracotta)] opacity-40 blur-3xl breathe" />
