@@ -54,6 +54,8 @@ export type Client = {
   stage: Stage;
   joined: string;
   plan: string;
+  /** Email of the credit specialist who owns this client (Settings → Team). Unset = unassigned. */
+  assignee?: string;
   /** Monthly fee in dollars, billed after each month's work. Falls back to the price in `plan`. */
   fee?: number;
   goal: string;
@@ -119,7 +121,7 @@ export type Lead = {
   status: "new" | "contacted" | "converted";
 };
 
-export type Task = { id: string; title: string; clientId?: string; due: string; done: boolean; auto?: boolean };
+export type Task = { id: string; title: string; clientId?: string; due: string; done: boolean; auto?: boolean; /** Teammate email. */ assignee?: string };
 
 export type Automations = {
   notifyOnDelete: boolean;
@@ -229,6 +231,7 @@ function seed(): State {
     clients: [
       {
         id: "c1",
+        assignee: "jasmine@example.com",
         name: "Marcus Reed",
         email: "marcus@example.com",
         phone: "(555) 014-2290",
@@ -278,6 +281,7 @@ function seed(): State {
       },
       {
         id: "c2",
+        assignee: "andre@example.com",
         name: "Alicia Moreno",
         email: "alicia@example.com",
         phone: "(555) 018-7733",
@@ -332,6 +336,7 @@ function seed(): State {
       },
       {
         id: "c4",
+        assignee: "jasmine@example.com",
         name: "Priya Shah",
         email: "priya@example.com",
         phone: "(555) 019-0087",
@@ -592,6 +597,16 @@ export function remindInvoice(clientId: string, invId: string) {
       next = teamMsg(next, `Hi ${first(c.name)}, a quick reminder that ${inv.label} (${money(inv.amount)}) is still open.${how} Thank you!`);
       return log(next, "payment", `Payment reminder sent for ${inv.label}`);
     }),
+  }));
+}
+
+/** Hands a client to a specialist (or unassigns with ""), logged on their timeline. */
+export function assignClient(clientId: string, email: string, name?: string) {
+  setState((st) => ({
+    ...st,
+    clients: st.clients.map((c) =>
+      c.id !== clientId || (c.assignee ?? "") === email ? c : log({ ...c, assignee: email || undefined }, "stage", email ? `Assigned to ${name || email}` : "Unassigned"),
+    ),
   }));
 }
 

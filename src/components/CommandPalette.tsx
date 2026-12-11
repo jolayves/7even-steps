@@ -47,6 +47,7 @@ export function CommandPalette() {
       { id: "p-disputes", label: "Dispute Tracker", group: "Go to", icon: "◷", run: go("/crm/disputes") },
       { id: "p-clients", label: "Clients", group: "Go to", icon: "◉", run: go("/crm/clients") },
       { id: "p-billing", label: "Get Paid (billing run)", group: "Go to", icon: "$", run: go("/crm/billing") },
+      { id: "p-team", label: "Team · credit specialists", group: "Go to", icon: "◎", run: go("/crm/team") },
       { id: "p-leads", label: "Leads", group: "Go to", icon: "★", run: go("/crm/leads") },
       { id: "p-letters", label: "Letters", group: "Go to", icon: "✉", run: go("/crm/letters") },
       { id: "p-mail", label: "Certified Mail · tracking numbers", group: "Go to", icon: "✉", run: go("/crm/mail") },
