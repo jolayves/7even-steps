@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { setState, useStore } from "@/lib/store";
 import { PageHead } from "@/components/PageHead";
+import { LESSONS, TOPICS, lessonKey } from "@/lib/education";
 
 type Lesson = { id: string; title: string; mins: number; summary: string; steps: string[]; href?: string; cta?: string };
 type Track = { key: string; title: string; blurb: string; icon: string; lessons: Lesson[] };
@@ -14,7 +15,7 @@ const TRACKS: Track[] = [
     lessons: [
       { id: "tour", title: "Take the guided tour", mins: 1, summary: "A spotlight walkthrough of the dashboard, tracker, letters and automations.", steps: ["Click “Start the tour” below (or “Take the tour” in the sidebar).", "Read each highlighted area, then press Next.", "Replay it anytime from the sidebar or with ⌘K → “tour”."], cta: "Start the tour" },
       { id: "first-client", title: "Add your first client", mins: 2, summary: "Create a client file with their goal and starting scores.", steps: ["Go to Clients → “+ New client”.", "Enter name, email, phone, mailing address and their goal.", "Add their starting Equifax, Experian and TransUnion scores from the monitoring report.", "Press Create. You land on their client page, ready for items."], href: "/crm/clients?new=1", cta: "Add a client" },
-      { id: "convert", title: "Turn a website lead into a client", mins: 1, summary: "Intake-form submissions arrive in Leads automatically.", steps: ["Open Leads. New submissions are tagged New.", "Call or text them, then press “Mark contacted”.", "When they sign up, press “Convert to client”. A welcome message with the document checklist goes out automatically."], href: "/crm/leads", cta: "Open Leads" },
+      { id: "convert", title: "Turn a lead into a client", mins: 2, summary: "Website, check-up and Facebook/Instagram ad leads all land in Leads.", steps: ["Open Leads. New leads show a ⏱ timer: reach out within 5 minutes when you can.", "Start with Hot leads. Hover the Hot badge to see why they scored high.", "Press Call, Text (only shown when they agreed to texts) or Email. The lead moves to Contacted automatically.", "Booked a consult? Press “Consult booked”. When they sign up, press “Convert to client”: their goal, issues and campaign carry over, and the welcome message goes out."], href: "/crm/leads", cta: "Open Leads" },
     ],
   },
   {
@@ -46,7 +47,10 @@ const TRACKS: Track[] = [
     lessons: [
       { id: "compliance", title: "Keep every file compliant", mins: 3, summary: "The Credit Repair Organizations Act, checked client by client.", steps: ["Open a client → Compliance tab.", "Before they sign, give the “Consumer Credit File Rights” disclosure, then the contract and two Notice of Cancellation forms. Check each one off.", "Wait out the 3-business-day cancellation window before mailing any letters. The CRM flags it if letters go out too early.", "Never charge before the work is done. The CRM compares the first payment date to the first mailing.", "The Clients list shows each file's score, so gaps are easy to spot."], href: "/crm/clients", cta: "Open Clients" },
       { id: "profile", title: "Coach with the credit profile", mins: 2, summary: "Utilization, account age and the five score factors.", steps: ["Open a client → Credit profile tab.", "Add their open accounts from the monitoring report: limit, balance and the month opened.", "The CRM shows card utilization overall and per card, plus exactly how much to pay to get under 30% and 10%.", "Score factors grade payment history, amounts owed, age, new credit and mix, so you know what to coach next."] },
-      { id: "billing", title: "Billing & the 3-month minimum", mins: 1, summary: "Track $99 founding invoices and the minimum commitment.", steps: ["Client page → Billing → “+ Add $99 invoice” each month.", "Click Due/Paid to toggle. Paid invoices can trigger an automatic thank-you.", "The “3-mo minimum” box shows whether the commitment is met.", "This is tracking only. No cards are charged in the CRM."] },
+      { id: "billing", title: "Get paid at month-end", mins: 2, summary: "Bill everyone whose month is done in one click, the lawful way.", steps: ["After a month ends, open Get Paid and pick that month.", "Clients marked “Ready to bill” passed every CROA check: month over, 3-day window passed, agreement signed, work mailed. Anyone else shows why not.", "Press “Send invoices”. With Stripe, saved cards are charged and everyone else gets a pay link. Without Stripe, invoices are recorded so you can mark cash or Zelle paid.", "Use “Who owes what” to remind anyone with an open invoice. A client's own fee is set on their Billing tab."], href: "/crm/billing", cta: "Open Get Paid" },
+      { id: "team", title: "Run a team of credit specialists", mins: 2, summary: "Give every client one owner and keep workloads even.", steps: ["Open Team. As the owner, add a specialist with their name and email. They sign in with a one-tap link.", "Unassigned clients wait in the queue. Pick a specialist or press “Auto-assign” to spread them evenly.", "Each card shows that person's clients, open items, late bureau responses, tasks and money owed.", "Specialists see “My clients” and can filter tasks to their own. Only the owner can run month-end billing."], href: "/crm/team", cta: "Open Team" },
+      { id: "ads", title: "Get leads from Facebook & Instagram", mins: 3, summary: "Lead ads and the free check-up page feed your pipeline.", steps: ["Lead-form ads: connect them once (Leads → “How to connect”). Every ad lead then lands in Leads within seconds, tagged with the campaign and ad.", "Traffic ads: point them at your free check-up page, /check, and add ?utm_source=facebook&utm_campaign=your-campaign to the link.", "Watch “Where leads come from” to see which source turns into clients, and put your budget there.", "Only text people who ticked the consent box. The Text button only appears for them."], href: "/crm/leads", cta: "Open Leads" },
+      { id: "client-lessons", title: "Teach clients with the Credit Academy", mins: 1, summary: "Free lessons that answer the questions clients ask most.", steps: ["Each client's portal suggests lessons based on their items and goal, under “Improve my credit”.", "Share any lesson link in a message: scroll to “Client lessons” below and press Copy link.", "The public library at /learn also brings in search traffic, and every lesson ends with the free check-up."] },
       { id: "report", title: "Send a progress report", mins: 1, summary: "A beautiful one-page summary of a client's wins.", steps: ["Client page → “Progress report”.", "Print or save it as a PDF to text or email to the client.", "“Copy summary text” gives you a ready-to-send message.", "Great for testimonials, with the client's permission."] },
       { id: "automations", title: "Put it on autopilot", mins: 1, summary: "Four automations handle the repetitive parts.", steps: ["Open Automations.", "Toggle each rule on or off: celebrate deletions, 30-day follow-ups, payment thank-yous, welcome messages.", "“Recent runs” shows everything that fired."], href: "/crm/automations", cta: "Open Automations" },
       { id: "analytics", title: "Read your analytics", mins: 1, summary: "See what's working.", steps: ["Deletion rate by bureau shows which bureau is easiest to win with.", "Wins by item type shows where your letters work best.", "Revenue by month comes from paid invoices."], href: "/crm/analytics", cta: "Open Analytics" },
@@ -165,6 +169,8 @@ export default function LearnPage() {
         })}
       </div>
 
+      <ClientLessons />
+
       {/* Compliance + glossary */}
       <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.4fr]">
         <section className="card-elev p-6">
@@ -204,5 +210,41 @@ export default function LearnPage() {
         </section>
       </div>
     </>
+  );
+}
+
+/** The client-facing library, with share links and how many clients finished each lesson. */
+function ClientLessons() {
+  const clients = useStore((s) => s.clients);
+  const [copied, setCopied] = useState("");
+  const copy = (slug: string) => {
+    navigator.clipboard?.writeText(`${window.location.origin}/learn/${slug}`);
+    setCopied(slug);
+    setTimeout(() => setCopied(""), 1500);
+  };
+  return (
+    <section className="card-elev mt-8 p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <span className="label">For your clients</span>
+          <h2 className="display mt-2 text-xl">Client lessons · {LESSONS.length}</h2>
+          <p className="mt-1 text-[13.5px] text-[color:var(--color-ink-soft)]">Free public lessons. Portals recommend them automatically; share a link in any message.</p>
+        </div>
+        <a href="/learn" target="_blank" className="btn btn-ghost py-2 text-[13px]">Open the library ↗</a>
+      </div>
+      <div className="mt-5 grid gap-1">
+        {LESSONS.map((l) => {
+          const finished = clients.filter((c) => c.habits?.[lessonKey(l.slug)]).length;
+          return (
+            <div key={l.slug} className="row-hover flex flex-wrap items-center gap-3 rounded-2xl px-3 py-2.5 text-[14px]">
+              <span className="pill bg-[color:var(--color-paper)] text-[color:var(--color-ink-soft)]">{TOPICS.find((t) => t.key === l.topic)?.title}</span>
+              <a href={`/learn/${l.slug}`} target="_blank" className="min-w-[200px] flex-1 font-medium hover:underline">{l.title}</a>
+              <span className="text-[12px] text-[color:var(--color-ink-mute)]">{finished ? `${finished} client${finished === 1 ? "" : "s"} finished` : `${l.mins} min`}</span>
+              <button onClick={() => copy(l.slug)} className="w-20 text-right text-[12.5px] text-[color:var(--color-terracotta-deep)]">{copied === l.slug ? "Copied ✓" : "Copy link"}</button>
+            </div>
+          );
+        })}
+      </div>
+    </section>
   );
 }

@@ -62,6 +62,7 @@ export default function Home() {
             <a href="#services" className="hover:text-[color:var(--color-ink)]">Services</a>
             <a href="#pricing" className="hover:text-[color:var(--color-ink)]">Pricing</a>
             <a href="#faq" className="hover:text-[color:var(--color-ink)]">FAQ</a>
+            <a href="/learn" className="hover:text-[color:var(--color-ink)]">Learn</a>
           </div>
           <div className="flex items-center gap-2 text-[14px]">
             <details className="group relative">
