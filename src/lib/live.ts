@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useSyncExternalStore } from "react";
-import { absorbClients, emptyState, getState, hydrate, onChange, storeMode, type Client, type State } from "./store";
+import { absorbClients, absorbLeads, emptyState, getState, hydrate, onChange, storeMode, type Client, type State } from "./store";
 
 /* Live sync for the CRM: loads the team's data from the server, saves every change a moment later,
    and pulls in what clients send from their portal. In demo mode none of this runs. */
@@ -73,8 +73,9 @@ async function pull() {
   try {
     const r = await fetch("/api/crm/state", { cache: "no-store" });
     if (!r.ok) return;
-    const j = (await r.json()) as { clients: Client[] };
+    const j = (await r.json()) as { clients: Client[]; workspace?: Partial<State> | null };
     absorbClients(j.clients);
+    absorbLeads(j.workspace?.leads); // new website / check-up / Meta ad leads
   } catch {}
 }
 

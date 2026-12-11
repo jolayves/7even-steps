@@ -15,6 +15,7 @@ const CONNECTIONS = [
   { key: "payments", title: "Stripe billing", body: "Bill each month after the work is done (CROA). Clients pay by secure link or save a card for autopay; card numbers never touch this app.", env: "STRIPE_SECRET_KEY" },
   { key: "paymentWebhook", title: "Payment updates", body: "Stripe tells the CRM the moment an invoice is paid or a card fails, and the client's file updates itself.", env: "STRIPE_WEBHOOK_SECRET" },
   { key: "siteUrl", title: "Site address for links", body: "Makes sign-in and payment links always point to your real domain.", env: "NEXT_PUBLIC_SITE_URL" },
+  { key: "metaLeads", title: "Facebook & Instagram lead ads", body: "Leads from Meta lead-form ads land in Leads within seconds, with the campaign and ad they came from. Setup steps are on the Leads page.", env: "META_APP_SECRET · META_VERIFY_TOKEN · META_PAGE_TOKEN" },
   { key: "ai", title: "AI letter writer", body: "Drafts custom dispute and goodwill letters on demand.", env: "ANTHROPIC_API_KEY" },
 ] as const;
 
@@ -34,6 +35,9 @@ const ACTION_LABEL: Record<string, string> = {
   "team.link_requested": "requested a CRM sign-in link",
   "team.added": "added a teammate",
   "team.removed": "removed a teammate",
+  "lead.received": "received new leads",
+  "lead.fetch_failed": "couldn't read a Meta lead",
+  "billing.run": "ran month-end billing",
   "portal.invite": "sent a portal invite",
   "portal.signed_in": "signed in to their portal",
   "portal.link_requested": "requested a portal link",

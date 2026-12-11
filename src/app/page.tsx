@@ -419,6 +419,9 @@ export default function Home() {
                 <a href={`mailto:${BRAND.email}`} className="glass-dark inline-flex w-fit items-center gap-3 rounded-full px-5 py-3 transition hover:bg-white/15">
                   <span className="h-2 w-2 rounded-full bg-[color:var(--color-sky)]" /> {BRAND.email}
                 </a>
+                <a href="/check" className="glass-dark inline-flex w-fit items-center gap-3 rounded-full px-5 py-3 transition hover:bg-white/15">
+                  <span className="h-2 w-2 rounded-full bg-[color:var(--color-sage)]" /> Not ready yet? Take the free credit check-up →
+                </a>
               </div>
             </ScrollReveal>
             <ScrollReveal delay={120} className="rounded-[28px] bg-white p-7 text-[color:var(--color-ink)] shadow-fluid-strong sm:p-9">

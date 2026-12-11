@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { addLead } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { CONSENT_TEXT } from "@/lib/leads";
+import { rememberAttribution, submitIntake } from "@/lib/intake";
 
 const GOALS = ["Buy a home", "Car loan", "Rent an apartment", "Lower interest rates", "Business funding", "Just a fresh start"];
 const RANGES = ["Under 550", "550–619", "620–679", "680+", "Not sure"];
@@ -9,6 +10,11 @@ const MONITORING = ["Not signed up yet", "IdentityIQ", "SmartCredit", "MyScoreIQ
 
 export function ConsultForm() {
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [consent, setConsent] = useState(false);
+  const [trap, setTrap] = useState("");
+  useEffect(rememberAttribution, []);
   const [f, setF] = useState({ name: "", email: "", phone: "", goal: GOALS[0], range: RANGES[1], monitoring: MONITORING[0] });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setF({ ...f, [k]: e.target.value });
@@ -26,10 +32,14 @@ export function ConsultForm() {
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        addLead(f);
-        setDone(true);
+        setErr("");
+        setBusy(true);
+        const r = await submitIntake({ ...f, consent, form: "website", website: trap });
+        setBusy(false);
+        if (r.ok) setDone(true);
+        else setErr(r.error);
       }}
       className="grid gap-3 sm:grid-cols-2"
     >
@@ -55,7 +65,13 @@ export function ConsultForm() {
         </select>
         <span className="text-[12px] text-[color:var(--color-ink-mute)]">Toni will send sign-up options. Don&apos;t enter your monitoring password here.</span>
       </label>
-      <button className="btn btn-ink mt-2 sm:col-span-2 py-3.5 text-[15px]">Complete the intake form →</button>
+      <input tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" name="website" value={trap} onChange={(e) => setTrap(e.target.value)} />
+      <label className="flex items-start gap-2.5 text-[12px] leading-relaxed text-[color:var(--color-ink-mute)] sm:col-span-2">
+        <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
+        <span>{CONSENT_TEXT}</span>
+      </label>
+      {err && <p className="text-[13px] text-[#c2394d] sm:col-span-2">{err}</p>}
+      <button disabled={busy} className="btn btn-ink mt-2 sm:col-span-2 py-3.5 text-[15px] disabled:opacity-60">{busy ? "Sending…" : "Complete the intake form →"}</button>
       <p className="text-center text-[12px] text-[color:var(--color-ink-mute)] sm:col-span-2">
         No payment info here. Payment details are shared when you sign up.
       </p>

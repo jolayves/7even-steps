@@ -1,4 +1,4 @@
-import { currentTeam, env, json, stripeReady, supabaseReady } from "@/lib/server/backend";
+import { currentTeam, env, json, metaReady, stripeReady, supabaseReady } from "@/lib/server/backend";
 
 /** Which services are connected. Values are never returned, only on/off. */
 export async function GET() {
@@ -16,6 +16,7 @@ export async function GET() {
       paymentWebhook: !!env.stripeWebhook,
       siteUrl: !!process.env.NEXT_PUBLIC_SITE_URL,
       ai: !!process.env.ANTHROPIC_API_KEY,
+      metaLeads: metaReady(),
       sessionSecret: (process.env.SESSION_SECRET ?? "").length >= 32,
     },
   });
