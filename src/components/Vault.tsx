@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { DOCS, absorbClients, clientAction, fmtDate, money, newId, toggleInvoice, type Client } from "@/lib/store";
-import { canBill, lastFinishedPeriod, periodLabel } from "@/lib/billing";
+import { DOCS, absorbClients, clientAction, fmtDate, money, newId, remindInvoice, toggleInvoice, updateClient, type Client } from "@/lib/store";
+import { MAX_FEE, canBill, canRemind, lastFinishedPeriod, monthlyFee, periodLabel } from "@/lib/billing";
 import { FILE_ACCEPT, openFile, uploadFile, useSync } from "@/lib/live";
 import { Section } from "@/components/ui";
 
@@ -144,7 +144,7 @@ export function Vault({ c }: { c: Client }) {
 
 /* ─────────────── Billing: lawful, after-the-work invoicing ─────────────── */
 
-const recentPeriods = () => {
+export const recentPeriods = () => {
   const out: string[] = [];
   const d = new Date();
   for (let i = 1; i <= 6; i++) {
@@ -159,7 +159,8 @@ export function BillingPanel({ c }: { c: Client }) {
   const live = status !== "demo" && status !== "checking";
   const stripeOn = live && !!info?.payments;
   const [period, setPeriod] = useState(lastFinishedPeriod());
-  const [amount, setAmount] = useState(99);
+  const fee = monthlyFee(c);
+  const [amount, setAmount] = useState(fee);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const guard = canBill(c, period);
@@ -201,6 +202,11 @@ export function BillingPanel({ c }: { c: Client }) {
           <label className="grid gap-1 text-[12px] text-[color:var(--color-ink-mute)]">Amount
             <input className="input w-24 py-2" type="number" min={1} max={5000} value={amount} onChange={(e) => setAmount(Number(e.target.value))} />
           </label>
+          {amount !== fee && amount >= 1 && amount <= MAX_FEE && (
+            <button onClick={() => updateClient(c.id, { fee: Math.round(amount) })} className="btn btn-ghost py-2.5 text-[13px]" title="Use this amount every month for this client">
+              Make {money(amount)} their monthly fee
+            </button>
+          )}
           <button onClick={bill} disabled={!guard.ok || busy} className="btn btn-ink py-2.5 disabled:cursor-not-allowed disabled:opacity-40">
             {busy ? "Billing…" : stripeOn ? "Send invoice via Stripe" : "Record invoice"}
           </button>
@@ -219,7 +225,21 @@ export function BillingPanel({ c }: { c: Client }) {
         {c.invoices.length === 0 && <p className="py-6 text-center text-[14px] text-[color:var(--color-ink-mute)]">No invoices yet.</p>}
         {[...c.invoices].reverse().map((inv) => (
           <div key={inv.id} className="row-hover flex items-center gap-4 rounded-xl px-3 py-3 text-[14px]">
-            <span className="flex-1">{inv.label}{inv.stripe && <span className="ml-2 rounded-full bg-[#635bff]/10 px-2 py-0.5 text-[10.5px] text-[#635bff]">Stripe</span>}</span>
+            <span className="flex-1">
+              {inv.label}
+              {inv.stripe && <span className="ml-2 rounded-full bg-[#635bff]/10 px-2 py-0.5 text-[10.5px] text-[#635bff]">Stripe</span>}
+              {inv.status === "due" && inv.failedAt && <span className="ml-2 rounded-full bg-[rgba(194,57,77,0.12)] px-2 py-0.5 text-[10.5px] text-[#c2394d]">Card declined</span>}
+            </span>
+            {inv.status === "due" && (
+              <button
+                onClick={() => remindInvoice(c.id, inv.id)}
+                disabled={!canRemind(inv)}
+                title={canRemind(inv) ? "Send a friendly reminder to their portal" : `Reminded ${fmtDate(inv.remindedAt!)}; you can remind again after 3 days`}
+                className="text-[12px] text-[color:var(--color-terracotta-deep)] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                {inv.remindedAt ? "Remind again" : "Remind"}
+              </button>
+            )}
             {inv.url && <a href={inv.url} target="_blank" rel="noopener noreferrer" className="text-[12px] text-[color:var(--color-terracotta-deep)]">Invoice ↗</a>}
             <span className="text-[12px] text-[color:var(--color-ink-mute)]">{fmtDate(inv.date)}</span>
             <span className="tabular w-16 text-right">{money(inv.amount)}</span>

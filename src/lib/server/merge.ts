@@ -24,7 +24,7 @@ export function mergeTeamWrite(incoming: Client, existing: Client | null): Clien
   const activity = byId(existing.activity, incoming.activity).sort((a, b) => b.at.localeCompare(a.at)).slice(0, 400);
   const invoices = byId(existing.invoices, incoming.invoices).map((inv) => {
     const old = existing.invoices.find((i) => i.id === inv.id);
-    return old?.status === "paid" && old.stripe ? { ...inv, status: "paid" as const, paidAt: old.paidAt } : inv;
+    return old?.status === "paid" && old.stripe ? { ...inv, status: "paid" as const, paidAt: old.paidAt, failedAt: undefined } : inv;
   });
   const letters = (incoming.letters ?? []).map((l) => {
     const old = existing.letters?.find((x) => x.id === l.id);
