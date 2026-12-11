@@ -11,6 +11,7 @@ import { billClient } from "@/lib/server/bill";
 export async function POST(req: Request) {
   const team = await currentTeam();
   if (!team || !supabaseReady()) return fail("Not signed in", 401);
+  if (team.role !== "owner") return fail("Only the owner can run month-end billing.", 403);
   if (!stripeReady()) return fail("Connect Stripe first (Settings → Connections).", 412);
   const { period, clientIds } = (await req.json().catch(() => ({}))) as { period?: string; clientIds?: string[] };
   if (!period || !/^\d{4}-\d{2}$/.test(period)) return fail("Pick a month.");

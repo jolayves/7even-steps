@@ -6,7 +6,7 @@ import { useParams, useSearchParams } from "next/navigation";
 import { BUREAUS, BUREAU_KEYS } from "@/lib/brand";
 import {
   AGENCIES, DOCS, STAGES, STATUS_META, avgScore, clientAction, clock, deletedCount, fmtDate, fmtShort, money, newId,
-  scoreGain, setItemStatus, timeAgo, toggleInvoice, updateClient, useStore,
+  assignClient, scoreGain, setItemStatus, timeAgo, toggleInvoice, updateClient, useStore,
   type ActivityKind, type AgencyStatus, type Client, type DisputeItem, type ItemStatus, type ItemType, type Stage,
 } from "@/lib/store";
 import { ScoreGauge } from "@/components/ScoreGauge";
@@ -18,6 +18,9 @@ import { LetterHistory } from "@/components/LetterHistory";
 import { lettersOf } from "@/lib/sample-letters";
 import { compliance } from "@/lib/pro";
 import { BillingPanel, InviteButton, Vault } from "@/components/Vault";
+import { AssignSelect } from "@/components/AssignSelect";
+import { ownerOf } from "@/lib/team";
+import { useTeam } from "@/lib/useTeam";
 
 type Tab = "disputes" | "timeline" | "scores" | "agencies" | "documents" | "messages" | "billing" | "notes" | "profile" | "compliance" | "letters";
 const TYPES: ItemType[] = ["Collection", "Late payment", "Charge-off", "Hard inquiry", "Public record", "Repossession", "Personal info"];
@@ -33,6 +36,7 @@ function ClientDetail() {
   const { id } = useParams<{ id: string }>();
   const params = useSearchParams();
   const c = useStore((s) => s.clients.find((x) => x.id === id));
+  const { team } = useTeam();
   const [tab, setTab] = useState<Tab>((params.get("tab") as Tab) || "disputes");
 
   if (!c)
@@ -68,12 +72,14 @@ function ClientDetail() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
-              className="input w-auto py-2"
+              className="input py-2"
+              style={{ width: "auto" }}
               value={c.stage}
               onChange={(e) => clientAction(c.id, (x) => withLog({ ...x, stage: e.target.value as Stage }, "stage", `Moved to ${STAGES.find((s) => s.key === e.target.value)?.label}`))}
             >
               {STAGES.filter((s) => s.key !== "lead").map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
+            <AssignSelect team={team} value={ownerOf(c, team)?.email ?? ""} onChange={(e) => assignClient(c.id, e, team.find((m) => m.email === e)?.name)} />
             <InviteButton c={c} />
             <Link href={`/crm/clients/${c.id}/report`} className="btn btn-ghost">📈 Progress report</Link>
             <Link href={`/crm/letters?client=${c.id}`} className="btn btn-terra">✉ Letters</Link>

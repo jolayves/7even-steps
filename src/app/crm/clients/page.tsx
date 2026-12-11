@@ -7,6 +7,8 @@ import { STAGES, avgScore, deletedCount, fmtDate, newId, scoreBand, scoreGain, s
 import { PageHead } from "@/components/PageHead";
 import { Avatar, StageTag } from "@/components/crm";
 import { compliance, creditProfile, downloadCSV } from "@/lib/pro";
+import { displayName, filterByOwner, ownerOf, suggestAssignee } from "@/lib/team";
+import { useTeam } from "@/lib/useTeam";
 
 export default function ClientsPage() {
   return <Suspense><Clients /></Suspense>;
@@ -19,6 +21,9 @@ function Clients() {
   const [q, setQ] = useState("");
   const [stage, setStage] = useState<Stage | "all">("all");
   const [adding, setAdding] = useState(false);
+  const { team, me } = useTeam();
+  const [owner, setOwner] = useState(params.get("owner") ?? "all");
+  useEffect(() => { const o = params.get("owner"); if (o) setOwner(o); else if (me?.role === "staff") setOwner("mine"); }, [params, me?.role]);
   useEffect(() => { if (params.get("new")) setAdding(true); }, [params]);
 
   const [sort, setSort] = useState<"recent" | "score" | "gain" | "util" | "name">("recent");
@@ -29,15 +34,16 @@ function Clients() {
     util: (a, b) => creditProfile(b).util - creditProfile(a).util,
     name: (a, b) => a.name.localeCompare(b.name),
   };
-  const list = clients
+  const list = filterByOwner(clients, owner, me?.email, team)
     .filter((c) => (stage === "all" || c.stage === stage) && (c.name + c.email + c.phone).toLowerCase().includes(q.toLowerCase()))
     .sort(sorters[sort]);
   const exportCSV = () =>
     downloadCSV(`clients-${new Date().toISOString().slice(0, 10)}.csv`, [
-      ["Name", "Email", "Phone", "Stage", "Joined", "Goal", "Equifax", "Experian", "TransUnion", "Average", "Points gained", "Items", "Bureau deletions", "Card utilization %", "Compliance"],
+      ["Name", "Email", "Phone", "Specialist", "Stage", "Joined", "Goal", "Equifax", "Experian", "TransUnion", "Average", "Points gained", "Items", "Bureau deletions", "Card utilization %", "Compliance"],
       ...list.map((c) => {
         const cp = compliance(c);
-        return [c.name, c.email, c.phone, STAGES.find((s) => s.key === c.stage)?.label, c.joined, c.goal, c.scores.EQ, c.scores.EX, c.scores.TU, avgScore(c), scoreGain(c), c.items.length, deletedCount(c), creditProfile(c).util, `${cp.ok}/${cp.total}`];
+        const o = ownerOf(c, team);
+        return [c.name, c.email, c.phone, o ? displayName(o) : "", STAGES.find((s) => s.key === c.stage)?.label, c.joined, c.goal, c.scores.EQ, c.scores.EX, c.scores.TU, avgScore(c), scoreGain(c), c.items.length, deletedCount(c), creditProfile(c).util, `${cp.ok}/${cp.total}`];
       }),
     ]);
 
@@ -55,7 +61,13 @@ function Clients() {
             <button key={s.key} className="chip-fluid" aria-pressed={stage === s.key} onClick={() => setStage(s.key as Stage | "all")}>{s.label}</button>
           ))}
         </div>
-        <select className="input w-auto py-2 text-[13px]" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort clients">
+        <select className="input py-2 text-[13px]" style={{ width: "auto" }} value={owner} onChange={(e) => setOwner(e.target.value)} aria-label="Filter by specialist">
+          <option value="all">Everyone&apos;s clients</option>
+          {me && <option value="mine">My clients</option>}
+          <option value="unassigned">Unassigned</option>
+          {team.map((m) => <option key={m.email} value={m.email}>{displayName(m)}</option>)}
+        </select>
+        <select className="input py-2 text-[13px]" style={{ width: "auto" }} value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} aria-label="Sort clients">
           <option value="recent">Newest first</option>
           <option value="score">Highest score</option>
           <option value="gain">Most points gained</option>
@@ -66,11 +78,12 @@ function Clients() {
 
       <div className="card-elev overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[920px] text-left text-[14px]">
+          <table className="w-full min-w-[1040px] text-left text-[14px]">
             <thead className="bg-[color:var(--color-paper-soft)]/70">
               <tr className="label">
                 <th className="px-6 py-4 font-normal">Client</th>
                 <th className="px-4 py-4 font-normal">Stage</th>
+                <th className="px-4 py-4 font-normal">Specialist</th>
                 <th className="px-4 py-4 font-normal">Avg score</th>
                 <th className="px-4 py-4 font-normal">Progress</th>
                 <th className="px-4 py-4 font-normal">Items</th>
@@ -92,6 +105,7 @@ function Clients() {
                       </div>
                     </td>
                     <td className="px-4 py-4"><StageTag stage={c.stage} /></td>
+                    <td className="px-4 py-4 text-[13px]">{(() => { const o = ownerOf(c, team); return o ? <span className="inline-flex items-center gap-2"><Avatar name={displayName(o)} size={22} />{displayName(o).split(" ")[0]}</span> : <span className="text-[color:var(--color-ink-mute)]">—</span>; })()}</td>
                     <td className="px-4 py-4"><span className="display tabular text-lg">{avg}</span> <span className="ml-1 text-[12px]" style={{ color: scoreBand(avg).color }}>{scoreBand(avg).label}</span></td>
                     <td className="px-4 py-4">{g > 0 ? <span className="text-[#17675c]">+{g} pts</span> : <span className="text-[color:var(--color-ink-mute)]">—</span>}</td>
                     <td className="px-4 py-4 text-[color:var(--color-ink-soft)]">{c.items.length} · <span className="text-[#17675c]">{deletedCount(c)} deleted</span></td>
@@ -107,12 +121,12 @@ function Clients() {
         {list.length === 0 && <p className="p-10 text-center text-[14px] text-[color:var(--color-ink-mute)]">No clients match.</p>}
       </div>
 
-      {adding && <NewClient onClose={() => { setAdding(false); router.replace("/crm/clients"); }} />}
+      {adding && <NewClient assignee={suggestAssignee(team, clients)?.email} onClose={() => { setAdding(false); router.replace("/crm/clients"); }} />}
     </>
   );
 }
 
-function NewClient({ onClose }: { onClose: () => void }) {
+function NewClient({ onClose, assignee }: { onClose: () => void; assignee?: string }) {
   const router = useRouter();
   const [f, setF] = useState({ name: "", email: "", phone: "", address: "", goal: "", EQ: "", EX: "", TU: "" });
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => setF({ ...f, [k]: e.target.value });
@@ -127,7 +141,7 @@ function NewClient({ onClose }: { onClose: () => void }) {
           const sc = { EQ: +f.EQ || 550, EX: +f.EX || 550, TU: +f.TU || 550 };
           const month = new Date().toLocaleDateString("en-US", { month: "short" });
           const c: Client = {
-            id, name: f.name, email: f.email, phone: f.phone, address: f.address, goal: f.goal || "Improve credit",
+            id, assignee, name: f.name, email: f.email, phone: f.phone, address: f.address, goal: f.goal || "Improve credit",
             stage: "onboarding", joined: new Date().toISOString().slice(0, 10), plan: "Founding · $99/mo",
             scores: sc, history: [{ label: month, ...sc }], items: [], docs: {}, messages: [], invoices: [], notes: "", activity: [{ id: newId(), at: new Date().toISOString(), kind: "stage", text: "Client created" }], agencies: {},
           };

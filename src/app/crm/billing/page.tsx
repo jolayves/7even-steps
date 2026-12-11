@@ -5,6 +5,7 @@ import Link from "next/link";
 import { absorbClients, clientAction, fmtDate, money, newId, remindInvoice, useStore, type Client } from "@/lib/store";
 import { AGING_LABEL, billingRun, canRemind, lastFinishedPeriod, moneySummary, periodLabel, receivables, type AgingBucket } from "@/lib/billing";
 import { useSync } from "@/lib/live";
+import { useTeam } from "@/lib/useTeam";
 import { recentPeriods } from "@/components/Vault";
 import { PageHead } from "@/components/PageHead";
 import { Section } from "@/components/ui";
@@ -30,6 +31,8 @@ export default function BillingPage() {
   const { status, info } = useSync();
   const live = status !== "demo" && status !== "checking";
   const stripeOn = live && !!info?.payments;
+  const { me } = useTeam();
+  const canRun = !live || me?.role === "owner";
   const [period, setPeriod] = useState(lastFinishedPeriod());
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
@@ -116,7 +119,7 @@ export default function BillingPage() {
         </div>
 
         <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-[color:var(--color-line)] pt-4">
-          <button onClick={run} disabled={!ready.length || busy} className="btn btn-ink disabled:cursor-not-allowed disabled:opacity-40">
+          <button onClick={run} disabled={!ready.length || busy || !canRun} title={canRun ? undefined : "Only the owner can run month-end billing"} className="btn btn-ink disabled:cursor-not-allowed disabled:opacity-40">
             {busy ? "Billing…" : ready.length ? `${stripeOn ? "Send" : "Record"} ${ready.length} invoice${ready.length === 1 ? "" : "s"} · ${money(readyTotal)}` : "Nobody is ready to bill"}
           </button>
           <span className="text-[12.5px] text-[color:var(--color-ink-mute)]">
