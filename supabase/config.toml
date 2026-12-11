@@ -228,24 +228,26 @@ otp_length = 8
 # Number of seconds before the email OTP expires (defaults to 1 hour).
 otp_expiry = 3600
 
-# Use a production-ready SMTP server
+# Custom SMTP. The hosted project only uses the branded templates below once this is on.
+# Uncomment after adding RESEND_API_KEY to your shell (or set it in the dashboard instead).
 # [auth.email.smtp]
 # enabled = true
-# host = "smtp.sendgrid.net"
-# port = 587
-# user = "apikey"
-# pass = "env(SENDGRID_API_KEY)"
-# admin_email = "admin@email.com"
-# sender_name = "Admin"
+# host = "smtp.resend.com"
+# port = 465
+# user = "resend"
+# pass = "env(RESEND_API_KEY)"
+# admin_email = "info@ttlbseven.com"
+# sender_name = "7even Steps"
 
-# Uncomment to customize email template
-# [auth.email.template.magic_link]
-# subject = "Your 7even Steps sign-in link"
-# content_path = "./supabase/templates/magic_link.html"
+# Branded sign-in emails. Their links land on /auth/confirm (token_hash flow) instead of
+# Supabase's default "#access_token=" link, which <AuthFragment /> only catches as a fallback.
+[auth.email.template.magic_link]
+subject = "Your 7even Steps sign-in link"
+content_path = "./supabase/templates/magic_link.html"
 
-# [auth.email.template.confirmation]
-# subject = "Welcome to 7even Steps: confirm your sign-in"
-# content_path = "./supabase/templates/confirmation.html"
+[auth.email.template.confirmation]
+subject = "Welcome to 7even Steps: confirm your sign-in"
+content_path = "./supabase/templates/confirmation.html"
 
 # [auth.email.template.invite]
 # subject = "You have been invited"
