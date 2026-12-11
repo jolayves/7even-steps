@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { BRAND, BUREAUS, BUREAU_KEYS } from "@/lib/brand";
 import {
-  DOCS, absorbClients, avgScore, deletedCount, emptyState, fmtDate, hydrate, money, newId, onChange, scoreGain, setState, updateClient, useStore, type Client,
+  DOCS, absorbClients, avgScore, clientAction, deletedCount, emptyState, fmtDate, hydrate, money, newId, onChange, scoreGain, setState, updateClient, useStore, type Client,
 } from "@/lib/store";
 import { FILE_ACCEPT, openFile, uploadFile } from "@/lib/live";
 import { Logo } from "@/components/Logo";
@@ -15,6 +15,8 @@ import { Kpi, Section, StatusPill, Tabs, Thread } from "@/components/ui";
 import { ImprovePlan } from "@/components/ImprovePlan";
 import { PortalLetters } from "@/components/PortalLetters";
 import { lettersOf } from "@/lib/sample-letters";
+import { LESSONS, lessonKey, lessonsDone, recommendLessons } from "@/lib/education";
+import { accountsOf } from "@/lib/pro";
 
 type Tab = "overview" | "disputes" | "letters" | "documents" | "billing" | "messages" | "learn";
 type PFile = { id: string; doc_key: string; file_name: string; size: number; created_at: string };
@@ -305,6 +307,7 @@ function Dashboard({ client: c, live, setLive }: { client: Client; live: Live; s
       {tab === "learn" && (
         <>
         <div className="mt-6"><ImprovePlan client={c} onOpenDocs={() => setTab("documents")} /></div>
+        <PortalLessons c={c} />
         <div className="relative mt-6 overflow-hidden rounded-[28px] bg-[color:var(--color-ink)] p-7 text-white shadow-fluid-strong sm:p-9">
           <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[color:var(--color-terracotta)] opacity-40 blur-3xl breathe" />
           <div className="label relative !text-white/50">Start here</div>
@@ -475,5 +478,33 @@ function PortalBilling({ c, live }: { c: Client; live: Live }) {
         <p className="mt-4 text-[11.5px] text-[color:var(--color-ink-mute)]">🔒 Payments are handled by Stripe. Your card number never touches this site.</p>
       </Section>
     </div>
+  );
+}
+
+/* ─────────────── Credit Academy lessons picked for this client ─────────────── */
+
+function PortalLessons({ c }: { c: Client }) {
+  const picks = recommendLessons({ ...c, accounts: accountsOf(c) }, 6);
+  const done = lessonsDone(c);
+  const toggle = (slug: string, v: boolean) => clientAction(c.id, (x) => ({ ...x, habits: { ...(x.habits ?? {}), [lessonKey(slug)]: v } }));
+  return (
+    <Section title="Lessons picked for you" className="mt-6" action={<a href="/learn" target="_blank" className="text-[13px] text-[color:var(--color-terracotta-deep)]">All {LESSONS.length} lessons ↗</a>}>
+      <p className="-mt-2 mb-4 text-[13.5px] text-[color:var(--color-ink-soft)]">Chosen from what&apos;s on your reports and your goal. {done ? `${done} finished so far.` : "A few minutes each."}</p>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {picks.map((l) => {
+          const on = !!c.habits?.[lessonKey(l.slug)];
+          return (
+            <div key={l.slug} className={`flex flex-col rounded-2xl border p-4 ${on ? "border-[#2f9e8f]/40 bg-[rgba(47,158,143,0.08)]" : "border-[color:var(--color-line)] bg-white/60"}`}>
+              <div className="label">{l.mins} min</div>
+              <a href={`/learn/${l.slug}`} target="_blank" className="mt-1 text-[15px] font-medium leading-snug hover:underline">{l.title}</a>
+              <p className="mt-1 flex-1 text-[13px] text-[color:var(--color-ink-soft)]">{l.summary}</p>
+              <label className="mt-3 flex items-center gap-2 text-[12.5px] text-[color:var(--color-ink-mute)]">
+                <input type="checkbox" checked={on} onChange={(e) => toggle(l.slug, e.target.checked)} /> {on ? "Finished" : "Mark as finished"}
+              </label>
+            </div>
+          );
+        })}
+      </div>
+    </Section>
   );
 }
