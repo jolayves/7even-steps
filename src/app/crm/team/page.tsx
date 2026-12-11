@@ -58,7 +58,7 @@ export default function TeamPage() {
 
   return (
     <>
-      <PageHead eyebrow={`${team.length} on the team${live ? "" : " · sample roster"}`} title="Credit specialists" />
+      <PageHead eyebrow={`Credit specialists · ${team.length} on the team${live ? "" : " · sample roster"}`} title="Team" />
 
       <div className="mb-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {loads.map((l) => (
