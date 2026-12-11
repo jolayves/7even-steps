@@ -12,7 +12,13 @@ export const env = {
   supabaseService: process.env.SUPABASE_SERVICE_ROLE_KEY ?? "",
   stripeSecret: process.env.STRIPE_SECRET_KEY ?? "",
   stripeWebhook: process.env.STRIPE_WEBHOOK_SECRET ?? "",
+  metaAppSecret: process.env.META_APP_SECRET ?? "",
+  metaVerifyToken: process.env.META_VERIFY_TOKEN ?? "",
+  metaPageToken: process.env.META_PAGE_TOKEN ?? "",
 };
+
+/** Facebook/Instagram lead ads: all three are needed to verify, accept and read leads. */
+export const metaReady = () => !!(env.metaAppSecret && env.metaVerifyToken && env.metaPageToken);
 
 export const supabaseReady = () => !!(env.supabaseUrl && env.supabaseAnon && env.supabaseService);
 export const stripeReady = () => !!env.stripeSecret;

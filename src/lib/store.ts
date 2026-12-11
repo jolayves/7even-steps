@@ -109,6 +109,9 @@ export type Tradeline = {
 /** Certified-mail details for one mailing (client · bureau · date). */
 export type MailMeta = { tracking?: string; delivered?: string; returned?: boolean };
 
+export type LeadSource = "website" | "credit-check" | "facebook" | "instagram" | "meta" | "referral" | "manual";
+export type LeadStatus = "new" | "contacted" | "booked" | "converted" | "lost";
+
 export type Lead = {
   id: string;
   name: string;
@@ -118,7 +121,23 @@ export type Lead = {
   range: string;
   monitoring?: string;
   createdAt: string;
-  status: "new" | "contacted" | "converted";
+  status: LeadStatus;
+  /** Where the lead came from. Older leads have none and count as "website". */
+  source?: LeadSource;
+  /** Ad attribution: UTM tags, click ids, and Meta ad/form/campaign names. */
+  attribution?: Partial<Record<"utm_source" | "utm_medium" | "utm_campaign" | "utm_content" | "fbclid" | "gclid" | "campaign" | "ad" | "form" | "page", string>>;
+  /** Meta lead id, so a webhook delivered twice is stored once. */
+  externalId?: string;
+  /** What's hurting their credit, from the credit check-up or an ad form. */
+  issues?: string[];
+  timeline?: string;
+  /** Any other questions the form asked, as asked. */
+  answers?: Record<string, string>;
+  /** Express consent to be contacted by phone/text, with the exact wording shown and when. */
+  consent?: { at: string; text: string };
+  lastContactAt?: string;
+  assignee?: string;
+  notes?: string;
 };
 
 export type Task = { id: string; title: string; clientId?: string; due: string; done: boolean; auto?: boolean; /** Teammate email. */ assignee?: string };
@@ -361,7 +380,11 @@ function seed(): State {
     ],
     leads: [
       { id: uid(), name: "Jasmine Carter", email: "jasmine@example.com", phone: "(555) 011-3002", goal: "Buy a home", range: "550–619", monitoring: "IdentityIQ", createdAt: at(0, 8), status: "new" },
-      { id: uid(), name: "Kevin Brooks", email: "kevin@example.com", phone: "(555) 017-6114", goal: "Car loan", range: "Under 550", createdAt: at(2), status: "contacted" },
+      { id: uid(), name: "Kevin Brooks", email: "kevin@example.com", phone: "(555) 017-6114", goal: "Car loan", range: "Under 550", createdAt: at(2), status: "contacted", lastContactAt: at(2, 11) },
+      { id: uid(), name: "Tanya Ruiz", email: "tanya@example.com", phone: "(555) 019-2231", goal: "Buy a home", range: "620–679", createdAt: new Date(Date.now() - 12 * 6e4).toISOString(), status: "new", source: "facebook", timeline: "In the next 3 months", issues: ["Collections", "Late payments"], consent: { at: new Date(Date.now() - 12 * 6e4).toISOString(), text: "Sample consent" }, attribution: { campaign: "Homebuyer Credit Fix · Dec", ad: "Keys video 15s", form: "Free credit plan" }, externalId: "meta:demo1" },
+      { id: uid(), name: "Brandon Hale", email: "brandon@example.com", phone: "(555) 013-7788", goal: "Car loan", range: "Under 550", createdAt: at(1, 19), status: "new", source: "credit-check", timeline: "3–6 months", issues: ["Charge-offs", "Too many inquiries"], attribution: { utm_source: "google", utm_campaign: "credit-repair-ny" } },
+      { id: uid(), name: "Nia Thompson", email: "nia@example.com", phone: "(555) 016-4410", goal: "Rent an apartment", range: "550–619", createdAt: at(4), status: "booked", lastContactAt: at(4, 15), source: "instagram", timeline: "In the next 3 months", issues: ["Errors on my report"], attribution: { campaign: "Renters · Reels" } },
+      { id: uid(), name: "Omar Said", email: "omar@example.com", phone: "", goal: "Just a fresh start", range: "Not sure", createdAt: at(18), status: "lost", lastContactAt: at(17), source: "website" },
     ],
     tasks: [
       { id: uid(), title: "Schedule credit audit call", clientId: "c3", due: daysAgo(1), done: false },
@@ -615,7 +638,21 @@ export function snooze(actionId: string) {
 }
 
 export function addLead(l: Omit<Lead, "id" | "createdAt" | "status">) {
-  setState((st) => ({ ...st, leads: [{ ...l, id: uid(), createdAt: nowISO(), status: "new" }, ...st.leads] }));
+  setState((st) => ({ ...st, leads: [{ source: "website", ...l, id: uid(), createdAt: nowISO(), status: "new" }, ...st.leads] }));
+}
+
+export function updateLead(id: string, patch: Partial<Lead>) {
+  setState((st) => ({ ...st, leads: st.leads.map((l) => (l.id === id ? { ...l, ...patch, ...(patch.status && patch.status !== l.status && patch.status !== "new" ? { lastContactAt: l.lastContactAt ?? nowISO() } : {}) } : l)) }));
+}
+
+/** Pulls in leads that arrived on the server (website, check-up, Meta ads) without triggering a save. */
+export function absorbLeads(leads: Lead[] | undefined) {
+  if (!leads?.length) return;
+  const known = new Set(state.leads.map((l) => l.id));
+  const fresh = leads.filter((l) => !known.has(l.id));
+  if (!fresh.length) return;
+  state = { ...state, leads: [...fresh, ...state.leads].sort((a, b) => b.createdAt.localeCompare(a.createdAt)) };
+  emit();
 }
 
 export function convertLead(leadId: string): string {
@@ -640,11 +677,18 @@ export function convertLead(leadId: string): string {
       docs: {},
       messages: [],
       invoices: [],
-      notes: `Converted from website lead. Self-reported range: ${lead.range}.${lead.monitoring ? ` Monitoring: ${lead.monitoring}.` : ""}`,
+      assignee: lead.assignee,
+      notes: [
+        `Converted from ${lead.source && lead.source !== "website" ? `${lead.source} ` : "website "}lead. Self-reported range: ${lead.range}.${lead.monitoring ? ` Monitoring: ${lead.monitoring}.` : ""}`,
+        lead.issues?.length ? `Said is hurting their credit: ${lead.issues.join(", ")}.` : "",
+        lead.timeline ? `Timeline: ${lead.timeline}.` : "",
+        lead.attribution?.campaign || lead.attribution?.utm_campaign ? `Campaign: ${lead.attribution.campaign ?? lead.attribution.utm_campaign}.` : "",
+        lead.notes ?? "",
+      ].filter(Boolean).join(" "),
       activity: [],
       agencies: {},
     };
-    client = log(client, "stage", "Converted from website lead");
+    client = log(client, "stage", `Converted from ${lead.source && lead.source !== "website" ? lead.source : "website"} lead`);
     if (st.automations.welcomeOnConvert) {
       client = teamMsg(
         client,

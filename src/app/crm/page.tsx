@@ -200,7 +200,7 @@ export default function CrmHome() {
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         {STAGES.map((stage) => {
           const list = stage.key === "lead" ? [] : st.clients.filter((c) => c.stage === stage.key);
-          const leads = stage.key === "lead" ? st.leads.filter((l) => l.status !== "converted") : [];
+          const leads = stage.key === "lead" ? st.leads.filter((l) => l.status !== "converted" && l.status !== "lost") : [];
           return (
             <div
               key={stage.key}

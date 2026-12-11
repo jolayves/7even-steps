@@ -1,6 +1,7 @@
 import type { Client, State } from "@/lib/store";
 import { admin, audit, currentTeam, fail, json, supabaseReady } from "@/lib/server/backend";
 import { mergeTeamWrite } from "@/lib/server/merge";
+import { mergeLeadLists } from "@/lib/leads";
 
 /** The whole CRM (clients + workspace) for a signed-in team member. */
 export async function GET() {
@@ -44,7 +45,11 @@ export async function PUT(req: Request) {
   }
   if (body.workspace && typeof body.workspace === "object") {
     const { clients: _c, portalClientId: _p, ...ws } = body.workspace as State;
-    const { error } = await db.from("workspace").upsert({ id: 1, data: ws, updated_at: new Date().toISOString() });
+    // Leads can arrive on the server at any moment (website, check-up, Meta ads): never drop one the team's copy hasn't seen yet.
+    const { data: cur } = await db.from("workspace").select("data").eq("id", 1).maybeSingle();
+    const serverLeads = ((cur?.data as Partial<State> | null)?.leads ?? []) as State["leads"];
+    const merged = { ...ws, leads: mergeLeadLists(serverLeads, Array.isArray(ws.leads) ? ws.leads : []) };
+    const { error } = await db.from("workspace").upsert({ id: 1, data: merged, updated_at: new Date().toISOString() });
     if (error) return fail(error.message, 500);
   }
   // Return merged clients so the CRM picks up anything a client sent meanwhile.
